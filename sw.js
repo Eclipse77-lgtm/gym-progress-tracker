@@ -1,5 +1,5 @@
-const name='gymlog-'+self.registration.scope+'-v4';
-const files=['./','./index.html','./style.css','./model.js','./firebase-config.js','./storage.js','./app.js','./skin.js','./fonts/noto-sans-arabic.woff2','./icon.svg','./manifest.webmanifest'];
+const name='gymlog-'+self.registration.scope+'-v5';
+const files=['./','./index.html','./style.css?v=5','./model.js','./firebase-config.js','./storage.js','./app.js','./skin.js?v=5','./fonts/IBMPlexSansArabic-Medium.ttf','./fonts/IBMPlexSansArabic-Bold.ttf','./icon.svg','./manifest.webmanifest'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(name).then(cache=>cache.addAll(files)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  for(const k of await caches.keys())if(k.startsWith('gymlog-'+self.registration.scope+'-')&&k!==name)await caches.delete(k);

@@ -120,7 +120,7 @@ function myData(){
  const cloud=!!account;
  const accountInfo=cloud?'<p dir="auto">'+h(account.email)+'</p>':configured?t('سجّل الدخول لمزامنة سجلك بين الأجهزة. سجلات هذا المتصفح تبقى منفصلة، ويمكن نقلها بنسخة احتياطية.|Sign in to sync across devices. Local workouts stay separate. Use a backup to transfer them.'):t('تُحفظ التمارين في هذا المتصفح فقط. المزامنة السحابية غير مفعّلة. احفظ نسخة احتياطية قبل مسح بيانات المتصفح.|Workouts are saved only in this browser. Cloud sync is off. Download a backup before clearing browser data.');
  const notice=t('عند استخدام السحابة، لا يرى المستخدمون الآخرون سجلك. يمكن لمسؤول Firebase قراءة بيانات الحساب والتمارين وإدارتها. استخدم جهازًا شخصيًا لأن السجلات تُحفظ على الجهاز للعمل دون اتصال.|With cloud sync, other users cannot see your log. The Firebase administrator can read and manage your account and workouts. Use a personal device because records are cached for offline use.');
- const box=card(div('stack',div('row',icon('lock')+'<h2>'+t(syncState.label)+'</h2>')+'<p>'+accountInfo+'</p>'+div('sub',notice)+(configured?act(cloud?'logout':'login',cloud?t('تسجيل الخروج|Sign out'):t('المتابعة بحساب Google|Continue with Google'),'primary'):'')));
+ const box=card(div('stack',div('row',icon('lock')+'<h2>'+t(syncState.label)+'</h2>')+'<p>'+accountInfo+'</p>'+div('sub',notice)+(verifyMode&&configured?act('verify',t('فحص أذونات القراءة|Check read access'),'','lock'):'')+(configured?act(cloud?'logout':'login',cloud?t('تسجيل الخروج|Sign out'):t('المتابعة بحساب Google|Continue with Google'),'primary'):'')));
  return pageHead(t('بياناتي|My Data'))+div('grid',div('stack',box+card(div('between','<h2>'+t('وحدة الوزن|Weight unit')+'</h2>'+act('unit',units(),'chip active'))+div('between',t('الحصص المكتملة|Completed workouts'),finished().length)+div('between',t('المسودات|Drafts'),data.sessions.length-finished().length)))+div('stack',card(div('stack','<h2>'+t('التصدير والاستعادة|Export & restore')+'</h2>'+div('sub',t('ملف CSV يفتح في Excel. النسخة الكاملة تشمل الخطة والحصص والمسودات ووحدة الوزن. احتفظ بالملفات في مكان آمن.|CSV opens in Excel. The full backup includes your plan, sessions, drafts and weight unit. Store these files privately.'))+act('csv',t('تصدير الأوزان · CSV|Export weights · CSV'),'primary','save')+act('backup',t('تنزيل نسخة كاملة · JSON|Download full backup · JSON'),'','save')+act('import',t('استيراد نسخة احتياطية|Import backup'),'','refresh')+'<input hidden type="file" id="restore" accept=".json,application/json">'))+act('wipe',cloud?t('حذف بيانات التمارين السحابية|Delete cloud workout data'):t('حذف بيانات التمارين المحلية|Delete local workout data'),'warn')) );
 }
 function download(content,type,ext){
@@ -146,8 +146,21 @@ function start(k,date){
 }
 function switchUnit(){data.plan.unit=units()==='KG'?'LB':'KG';save(data.plan);draw()}
 function openSession(id){const s=data.sessions.find(x=>x.id===id);if(!s)return;showReps=Object.values(s.sets).flat().some(z=>z.r!=null);go('session',{id})}
+async function showReadCheck(){
+ if(!verifyMode||!configured)return;
+ const title=t('فحص أذونات القراءة|Check read access');
+ modal(title,'<p>'+t('جارٍ فحص الخادم…|Checking the server…')+'</p>');
+ const sheet=$('#modal'), generation=epoch;
+ const rows=await checkAccess().catch(()=>null);
+ if(!sheet.open||generation!==epoch||sheet.querySelector('h2')?.textContent!==title)return;
+ if(!rows?.length){modal(title,'<p>'+t('الفحص غير متاح. تحقق من الاتصال.|Check unavailable. Verify the connection.')+'</p>');return}
+ const who={owner:'حسابي|Own account',other:'حساب تجريبي آخر|Other test UID',signedOut:'دون تسجيل الدخول|Signed out'};
+ const outcomes={allowed:'مسموح|Allowed',denied:'مرفوض|Denied',error:'تعذّر الفحص|Inconclusive'};
+ modal(title,rows.map(r=>div('between',t(who[r.who])+' · '+r.kind,wrap('b',r.pass?'green':'red',t(outcomes[r.outcome])))).join('')+
+   small(t('قراءة فقط. لا يفحص هذا الاختبار الكتابة أو الحذف.|Read only. Writes and deletes are not tested.')));
+}
 function handle(a){
- if(account&&!ready&&!['logout','lang','close','data','backup','csv'].includes(a)){toast(t('انتظر تحميل البيانات أو سجّل الخروج|Wait for your log to load or sign out'));return}
+ if(account&&!ready&&!['logout','lang','close','data','backup','csv','verify'].includes(a)){toast(t('انتظر تحميل البيانات أو سجّل الخروج|Wait for your log to load or sign out'));return}
  const [key,id]=a.split(':'),s=session();
  if(key==='close'){$('#modal').close();return}
  if(key==='yes'){$('#modal').close();onConfirm();return}
@@ -182,6 +195,7 @@ function handle(a){
  case 'backup':download(JSON.stringify({version:1,plan:data.plan,sessions:data.sessions},null,2),'application/json','json');break;
  case 'import':$('#restore').click();break;
  case 'wipe':ask(t('حذف كل بيانات التمارين؟|Delete all workout data?'),t('سيتم حذف الحصص والمسودات والخطة المخصصة في هذا السجل. صدّر نسخة أولًا. لا يؤدي هذا إلى حذف حساب Google.|All sessions, drafts and custom exercises in this log will be removed. Export first. This does not delete your Google account.'),t('حذف بياناتي|Delete my data'),()=>{saveBatch({plan:defaultPlan(),sessions:[]},[],['plan',...data.sessions.map(x=>x.id)]);go('data')},true);break;
+ case 'verify':showReadCheck();break;
  case 'login':logIn();break;
  case 'logout':logOut();break;
  default:if(['home','train','edit','history','progress','data'].includes(key))go(key)

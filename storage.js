@@ -1,7 +1,10 @@
 'use strict';
-// A blank configuration makes this build fully local. No remote modules load in review mode.
+// Missing or placeholder configuration leaves the local log and exports fully usable.
 const settings=globalThis.GYM_FIREBASE||null;
-const configured=Boolean(settings?.projectId&&settings?.apiKey&&settings?.appId&&settings?.authDomain);
+const configured=Boolean(settings?.projectId&&settings?.appId&&settings?.authDomain&&
+ typeof settings?.apiKey==='string'&&settings.apiKey!=='REPLACE_WITH_GYMLOG_WEB_API_KEY'&&
+ /^[A-Za-z0-9_-]{30,100}$/.test(settings.apiKey));
+const verifyMode=location.hash==='#verify-access';
 const localKey='gymLog.v1.'+(location.protocol==='file:'?'review':location.pathname.replace(/index\.html$/,''));
 const localStatus={label:'على الجهاز فقط|On this device',color:''};
 let syncState=localStatus,account=null,auth,db,A,F,stopListening,epoch=0,ready=false,unreadable=false,pending=false;
@@ -54,12 +57,15 @@ window.addEventListener('storage',ev=>{
  }
 });
 function viewOnly(b){$('#main').inert=b;$('#nav').inert=b;$('#tools').inert=b}
+async function loadSDK(){
+ const cdn='https://www.gstatic.com/firebasejs/12.4.0/';
+ return Promise.all(['app','auth','firestore'].map(x=>import(cdn+'firebase-'+x+'.js')));
+}
 async function connect(){
  if(!configured)return;
  viewOnly(true);setSyncStatus('جارٍ الاتصال|Connecting…');
  try{
- const cdn='https://www.gstatic.com/firebasejs/12.4.0/';
- const [app,authSDK,storeSDK]=await Promise.all(['app','auth','firestore'].map(x=>import(cdn+'firebase-'+x+'.js')));
+ const [app,authSDK,storeSDK]=await loadSDK();
  const instance=app.initializeApp(settings);
  A=authSDK;F=storeSDK;auth=A.getAuth(instance);
  db=F.initializeFirestore(instance,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})});
@@ -97,4 +103,28 @@ async function logIn(){
 async function logOut(){
  if(pending){toast(t('انتظر اكتمال المزامنة أولًا|Wait for pending changes to sync first'));return}
  try{await A.signOut(auth)}catch{toast(t('تعذر تسجيل الخروج|Sign-out failed'))}
+}
+
+// Only run on explicit request. Always go to the server, ignore data, and never write.
+// A random, synthetic path lets us test isolation without targeting a real second account.
+async function checkAccess(){
+ if(!verifyMode||!configured||!auth||!db||!F||!epoch||auth.currentUser?.uid!==account?.uid)return null;
+ const token=epoch, myUid=account?.uid, otherUid='gymcheck-'+crypto.randomUUID();
+ const tests=[];
+ async function test(uid,kind,shouldAllow){
+   if(epoch!==token)return;
+   const records=F.collection(db,'users',uid,'records');
+   let outcome='error';
+   try{
+     if(kind==='get')await F.getDocFromServer(F.doc(records,'plan'));
+     else await F.getDocsFromServer(F.query(records,F.limit(1)));
+     outcome='allowed';
+   }catch(e){if(e.code==='permission-denied')outcome='denied'}
+   tests.push({who:uid===myUid?'owner':myUid?'other':'signedOut',kind,outcome,pass:outcome===(shouldAllow?'allowed':'denied')});
+ }
+ for(const kind of ['get','list']){
+   if(myUid)await test(myUid,kind,true);
+   await test(otherUid,kind,false);
+ }
+ return epoch===token?tests:null;
 }

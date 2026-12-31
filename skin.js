@@ -133,4 +133,19 @@ document.addEventListener('input',ev=>{if(!ev.target.matches('.weight')||!sessio
 {const base=progress;progress=()=>{const html=base(),e=data.plan.ex.find(x=>x.id===filter.id),lit=filter.g===''?(e?{[muscleOf(e)]:1}:{}):{[filter.g]:1};
  return div('placard pick',div('say','<h1>'+t('تطور الأداء|Progress')+'</h1><p>'+t('المس عضلة لعرض تمارينها.|Tap a muscle to see its exercises.')+'</p>'+act('reset',t('عرض كل العضلات|Show all muscles'),'link')),bothViews(lit,true))+html.replace(/^<div class="between pagehead">.*?<\/button><\/div>/s,'')}}
 document.addEventListener('click',ev=>{const m=ev.target.closest('[data-tap]');if(m){filter={...filter,g:m.dataset.tap,id:''};draw()}});
+// Light or dark: follows the device until the button is used, then keeps that choice on this device.
+// It only changes colours. The page is not redrawn, so a half-typed weight stays where it is.
+const deviceDark=matchMedia('(prefers-color-scheme:dark)');
+const isDark=()=>document.documentElement.dataset.theme==='dark';
+const themeIcon=()=>'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+(isDark()?'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.400 1.400m11.200 11.200L19 19M5 19l1.400-1.400M17.600 6.400 19 5':'M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500Z')+'"/></svg>';
+function setTheme(dark){
+ document.documentElement.dataset.theme=dark?'dark':'light';
+ $('meta[name=theme-color]').content=dark?'#14171a':'#c6cccf';
+ const b=$('#theme');if(b){b.innerHTML=themeIcon();b.setAttribute('aria-pressed',String(dark))}
+}
+const savedTheme=()=>{try{return localStorage.getItem('gym.theme')}catch{return null}};
+{const base=header;header=()=>{base();$('#tools [data-act=lang]').insertAdjacentHTML('afterend','<button type="button" id="theme" aria-label="'+t('الوضع الداكن|Dark mode')+'" title="'+t('الوضع الداكن|Dark mode')+'" aria-pressed="'+isDark()+'">'+themeIcon()+'</button>')}}
+document.addEventListener('click',ev=>{if(!ev.target.closest('#theme'))return;const dark=!isDark();try{localStorage.setItem('gym.theme',dark?'dark':'light')}catch{}setTheme(dark)});
+deviceDark.addEventListener('change',ev=>{if(!savedTheme())setTheme(ev.matches)});
+setTheme(savedTheme()?savedTheme()==='dark':deviceDark.matches);
 draw();

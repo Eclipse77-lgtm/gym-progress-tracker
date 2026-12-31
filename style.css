@@ -96,3 +96,12 @@ nav{background:var(--sheet);border-top:2px solid var(--rail)}nav button{color:va
 @media(max-width:350px){.face{grid-template-columns:28px minmax(0,1.1fr) 34px minmax(0,1fr) 18px;gap:6px}.crop{width:34px;height:34px}.today .bodies{height:150px;gap:4px}.log .bodies{height:150px;gap:4px}.pick:not(.list) .bodies{height:180px;gap:4px}}
 /* other days are engraved in white; only the chosen day and the muscles being trained are red */
 .crop{--body:#3c464b;--idle:#5f6a70;--work:#f1f4f5}.say p{text-wrap:balance}
+.quiet{color:#15181a}#theme{padding:6px}
+/* dark: the frame is dark steel, so plates are raised lighter steel and an empty set is a recess */
+:root[data-theme=dark]{color-scheme:dark;--frame:#14171a;--rail:#4a555b;--plate:#2b3236;--etch:#b3bdc2;--pin:#dc262d;--sheet:#1e2326;--line:#363f44;--ink:#eef1f2;--muted:#a7b2b7;--btn:#343d42;--field:#0d1012;--field-line:#6f7b81;--act:#e9edee;--on-act:#15181a;--link:#eef1f2;--tint:#e9edee;--on-tint:#15181a;--good:#eef1f2;--bad:#ff9498;--bad-bg:#47202a;--wait:#f0a43a;--focus:#7db4ff;--plot:#dbe1e4;--body:#4b565c;--idle:#87939a;--work:#ff3b42}
+[data-theme=dark] :is(.plate,.sticker){--body:#56636a;--idle:#939fa6}[data-theme=dark] .crop{--body:#465157;--idle:#6b777e}
+[data-theme=dark] .dot.ok{background:#4fd08a}[data-theme=dark] :is(.plate,.set.on){box-shadow:inset 0 1px 0 #566268,inset 0 -1px 0 #0b0d0e}[data-theme=dark] .plan li{border-color:#465157}
+[data-theme=dark] .set:not(.on){background:#1a1f22}[data-theme=dark] .set.on .weight:focus{background:#3d474c}[data-theme=dark] .set .weight.invalid{background:#0d1012}[data-theme=dark] nav button[aria-current]{background:#3b454a}
+/* room for the light/dark button: usual messages stay on one line, a long one wraps right beside its dot */
+#tools{gap:0}#tools button{padding-inline:6px}#tools .status{gap:6px;padding-inline:4px;text-align:start;line-height:1.25;text-wrap:balance}
+@media(max-width:430px){.top{gap:4px}.brand{gap:6px;font-size:17px}}

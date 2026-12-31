@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#c6cccf"><meta name="apple-mobile-web-app-capable" content="yes">
 <title>Gym Progress Tracker</title>
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg">
-<link rel="stylesheet" href="./style.css?v=5"></head>
+<script>document.documentElement.dataset.theme=(()=>{try{return localStorage.getItem("gym.theme")}catch{}})()||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light")</script><link rel="stylesheet" href="./style.css?v=5"></head>
 <body><header><div class="wrap top"><button class="brand" data-act="home" aria-label="Gym Progress Tracker" dir="ltr"><svg width="35" height="35" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="8" fill="#c6cccf"/><path d="M7 7h22v7H7zm0 9h22v7H7zm0 13h22v7H7z" fill="#1b1e20"/><path d="M20 17.500h13v4H20zM32 13h4v13h-4z" fill="#c8171e"/></svg><span>GYM<span>LOG</span></span></button><div id="tools"></div></div></header>
 <main id="main" class="wrap"></main><nav id="nav"></nav>
 <div id="toast" role="status" hidden></div><dialog id="modal"></dialog>
